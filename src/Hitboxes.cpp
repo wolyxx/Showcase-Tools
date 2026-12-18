@@ -5,6 +5,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <deque>
 #include <functional>
@@ -31,6 +32,41 @@ namespace showcase {
             t.hasRotated = true;
         }
         return t;
+    }
+
+    static CCPoint lerpPoint(CCPoint a, CCPoint b, float t) {
+        return CCPoint{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
+    }
+
+    // Линейная интерполяция между двумя снимками (prev -> cur), t в [0, 1].
+    static TrailPoint lerpTrail(TrailPoint const& a, TrailPoint const& b, float t) {
+        TrailPoint r = b;
+        r.main = CCRect(
+            lerpPoint(a.main.origin, b.main.origin, t).x, lerpPoint(a.main.origin, b.main.origin, t).y,
+            a.main.size.width + (b.main.size.width - a.main.size.width) * t,
+            a.main.size.height + (b.main.size.height - a.main.size.height) * t
+        );
+        r.inner = CCRect(
+            lerpPoint(a.inner.origin, b.inner.origin, t).x, lerpPoint(a.inner.origin, b.inner.origin, t).y,
+            a.inner.size.width + (b.inner.size.width - a.inner.size.width) * t,
+            a.inner.size.height + (b.inner.size.height - a.inner.size.height) * t
+        );
+        if (a.hasRotated && b.hasRotated) {
+            for (int i = 0; i < 4; ++i) r.rotated[i] = lerpPoint(a.rotated[i], b.rotated[i], t);
+        }
+        return r;
+    }
+
+    // Добавляет n точек между prev и cur (последняя точка == cur).
+    // В буфере всё равно хранится не больше maxLen, поэтому лишнее не считаем.
+    static void pushInterpolated(
+        std::deque<TrailPoint>& dq, TrailPoint const& prev, TrailPoint const& cur, std::size_t n, std::size_t maxLen
+    ) {
+        std::size_t m = std::min(n, maxLen);
+        for (std::size_t k = n - m + 1; k <= n; ++k) {
+            dq.push_back(lerpTrail(prev, cur, static_cast<float>(k) / static_cast<float>(n)));
+        }
+        while (dq.size() > maxLen) dq.pop_front();
     }
 
     static ccColor4F withAlpha(ccColor4F c, float a) {
@@ -114,6 +150,9 @@ namespace showcase {
             double m_trailAccumulator = 0.0; // накопитель времени для Trail TPS
             std::deque<TrailPoint> m_trail1;
             std::deque<TrailPoint> m_trail2;
+            TrailPoint m_prev1;      // снимок прошлого физического тика (для интерполяции)
+            TrailPoint m_prev2;
+            bool m_hasPrev = false;
         };
 
         void createDrawNode() {
@@ -137,6 +176,7 @@ namespace showcase {
             m_fields->m_trail1.clear();
             m_fields->m_trail2.clear();
             m_fields->m_trailAccumulator = 0.0;
+            m_fields->m_hasPrev = false;
         }
 
         // Запись трейла идёт здесь (физический тик), но только по накопителю
@@ -152,19 +192,30 @@ namespace showcase {
             m_fields->m_trailAccumulator += static_cast<double>(dt);
 
             double interval = 1.0 / cfg.trailTps; // trailTps > 0 гарантирован в Config
-            if (m_fields->m_trailAccumulator < interval) return;
+            double count = std::floor(m_fields->m_trailAccumulator / interval);
+            // Снимки делаем только когда точка реально нужна: при 100 000 TPS это
+            // экономит почти всю нагрузку. Если Trail TPS выше физики, count >= 1
+            // на каждом тике, и prev всегда свежий.
+            if (!(count >= 1.0) || !std::isfinite(count)) return;
 
-            // Не больше одной точки за тик: сэмплов чаще физики не бывает.
-            m_fields->m_trailAccumulator -= interval;
-            if (m_fields->m_trailAccumulator > interval) m_fields->m_trailAccumulator = std::fmod(m_fields->m_trailAccumulator, interval);
+            m_fields->m_trailAccumulator -= count * interval;
+            auto n = static_cast<std::size_t>(std::min(count, 1.0e7));
 
-            m_fields->m_trail1.push_back(snapshot(m_player1));
-            if (m_gameState.m_isDualMode && m_player2) {
-                m_fields->m_trail2.push_back(snapshot(m_player2));
+            auto cur1 = snapshot(m_player1);
+            bool dual = m_gameState.m_isDualMode && m_player2;
+            auto cur2 = dual ? snapshot(m_player2) : TrailPoint{};
+            if (!m_fields->m_hasPrev) {
+                m_fields->m_prev1 = cur1;
+                m_fields->m_prev2 = cur2;
+                m_fields->m_hasPrev = true;
             }
 
-            while (m_fields->m_trail1.size() > cfg.trailLength) m_fields->m_trail1.pop_front();
-            while (m_fields->m_trail2.size() > cfg.trailLength) m_fields->m_trail2.pop_front();
+            // Если Trail TPS выше физики, точки интерполируются между тиками.
+            pushInterpolated(m_fields->m_trail1, m_fields->m_prev1, cur1, n, cfg.trailLength);
+            if (dual) pushInterpolated(m_fields->m_trail2, m_fields->m_prev2, cur2, n, cfg.trailLength);
+
+            m_fields->m_prev1 = cur1;
+            m_fields->m_prev2 = cur2;
         }
 
         void visitHitboxes() {

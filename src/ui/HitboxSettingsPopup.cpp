@@ -149,7 +149,7 @@ namespace showcase::ui {
         });
 
         auto* hint = this->addLabel(
-            "Points are recorded on physics ticks, so the real rate is capped by the game TPS.",
+            "If Trail TPS is above the game TPS, points are interpolated between ticks.",
             {m_size.width / 2, 28}, 0.5f, "chatFont.fnt", false
         );
         m_pages[0].nodes.push_back(hint);

@@ -3,15 +3,68 @@
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <string_view>
 
 using namespace geode::prelude;
 
-// ---------- No End Screen (из NoEndScreen.cpp) ----------
+// ---------- No End Screen ----------
+// Раньше прятали весь EndLevelLayer целиком, из-за чего пропадала и надпись
+// "Level Complete!". Теперь прячем всё, кроме узлов с этой надписью
+// (и их родителей), а затемнение фона слоя обнуляем.
+namespace {
+    bool isKeeper(CCNode* n) {
+        if (!n) return false;
+        if (isSpriteFrameName(n, "GJ_levelComplete_001.png")) return true;
+        if (auto* label = typeinfo_cast<CCLabelBMFont*>(n)) {
+            std::string_view text = label->getString();
+            if (text.find("omplete") != std::string_view::npos) return true;
+        }
+        return false;
+    }
+
+    bool hasKeeper(CCNode* n) {
+        if (isKeeper(n)) return true;
+        auto* children = n->getChildren();
+        if (!children) return false;
+        for (auto* obj : CCArrayExt<CCNode*>(children)) {
+            if (hasKeeper(obj)) return true;
+        }
+        return false;
+    }
+
+    // n уже содержит keeper: оставляем видимой цепочку до него, остальное прячем.
+    void filterChildren(CCNode* n) {
+        auto* children = n->getChildren();
+        if (!children) return;
+        for (auto* child : CCArrayExt<CCNode*>(children)) {
+            if (isKeeper(child)) {
+                child->setVisible(true);
+            } else if (hasKeeper(child)) {
+                child->setVisible(true);
+                filterChildren(child);
+            } else {
+                child->setVisible(false);
+            }
+        }
+    }
+}
+
 class $modify(NoEndScreenLayer, EndLevelLayer) {
+    void applyHide() {
+        this->setVisible(true);
+        this->setOpacity(0); // слой — CCLayerColor: убираем затемнение
+        if (hasKeeper(this)) {
+            filterChildren(this);
+        } else {
+            // Надпись не нашли: ведём себя как раньше и прячем окно целиком.
+            this->setVisible(false);
+        }
+    }
+
     void customSetup() {
         EndLevelLayer::customSetup();
         if (!Mod::get()->getSettingValue<bool>("no-end-screen")) return;
-        this->setVisible(false);
+        this->applyHide();
         this->schedule(schedule_selector(NoEndScreenLayer::keepHidden));
     }
 
@@ -22,18 +75,28 @@ class $modify(NoEndScreenLayer, EndLevelLayer) {
             this->setVisible(true);
             return;
         }
-        this->setVisible(false);
+        this->applyHide();
     }
 };
 
 // ---------- No End Shake ----------
-// Флаг "уровень пройден" ставим в PlayLayer::levelComplete, сбрасываем при рестарте.
-// После этого подавляем только shakeCamera: сама анимация затягивания иконки
-// и завершение уровня не трогаются.
+// Флаг "конец уровня" ставим как можно раньше (начало анимации затягивания,
+// показ текста, levelComplete), сбрасываем при рестарте. Пока флаг стоит,
+// подавляем shakeCamera. Сама анимация и завершение уровня не затрагиваются.
 class $modify(NoEndShakePL, PlayLayer) {
     struct Fields {
         bool m_levelEnding = false;
     };
+
+    void playEndAnimationToPos(CCPoint pos) {
+        m_fields->m_levelEnding = true;
+        PlayLayer::playEndAnimationToPos(pos);
+    }
+
+    void showCompleteText() {
+        m_fields->m_levelEnding = true;
+        PlayLayer::showCompleteText();
+    }
 
     void levelComplete() {
         m_fields->m_levelEnding = true;
