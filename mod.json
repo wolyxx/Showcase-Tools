@@ -1,0 +1,100 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android32": "2.2091",
+		"android64": "2.2091",
+		"mac": "2.2091"
+	},
+	"version": "v1.0.0",
+	"id": "wolyxx.showcase-utilities",
+	"name": "Showcase Utilities",
+	"developer": "wolyxx",
+	"description": "Hitboxes with an independent-TPS trail, No End Screen and No End Shake for showcases.",
+	"tags": ["utility", "interface"],
+	"settings": {
+		"open-gui": {
+			"type": "bool",
+			"name": "Open Showcase GUI",
+			"description": "Turn ON and press <cy>Apply</c> to open the Showcase window (the switch resets itself). In a level you can also use the <cg>Showcase</c> button in the pause menu.",
+			"default": false
+		},
+		"show-hitboxes": {
+			"type": "bool",
+			"name": "Show Hitboxes",
+			"default": false
+		},
+		"no-end-screen": {
+			"type": "bool",
+			"name": "No End Screen",
+			"description": "Hides the level complete window.",
+			"default": false
+		},
+		"no-end-shake": {
+			"type": "bool",
+			"name": "No End Shake",
+			"description": "Removes the camera shake when the icon hits the end wall.",
+			"default": false
+		},
+		"hitbox-trail": {
+			"type": "bool",
+			"name": "Hitbox Trail",
+			"default": false
+		},
+		"trail-tps": {
+			"type": "float",
+			"name": "Trail TPS",
+			"description": "Trail point rate, any number > 0. Independent of the game TPS (cannot exceed it in practice: points are only recorded on physics ticks).",
+			"default": 240.0,
+			"min": 0.01
+		},
+		"trail-length": {
+			"type": "int",
+			"name": "Trail Length",
+			"description": "Maximum number of trail points kept in the buffer.",
+			"default": 240,
+			"min": 1,
+			"max": 100000
+		},
+		"show-main": {
+			"type": "bool",
+			"name": "Main hitbox",
+			"default": true
+		},
+		"show-inner": {
+			"type": "bool",
+			"name": "Inner hitbox",
+			"default": true
+		},
+		"show-circle": {
+			"type": "bool",
+			"name": "Circle hitbox",
+			"default": true
+		},
+		"show-rotated": {
+			"type": "bool",
+			"name": "Rotated hitbox",
+			"default": true
+		},
+		"show-fill": {
+			"type": "bool",
+			"name": "Fill",
+			"default": false
+		},
+		"border-size": {
+			"type": "float",
+			"name": "Border size",
+			"default": 0.35,
+			"min": 0.1,
+			"max": 5.0
+		},
+		"color-player": { "type": "rgba", "name": "Color: player", "default": "#FF3333CC" },
+		"color-inner": { "type": "rgba", "name": "Color: inner hitbox", "default": "#3366FFCC" },
+		"color-rotated": { "type": "rgba", "name": "Color: rotated hitbox", "default": "#800000B3" },
+		"color-solid": { "type": "rgba", "name": "Color: solid", "default": "#003FFFFF" },
+		"color-hazard": { "type": "rgba", "name": "Color: hazard", "default": "#FF0000FF" },
+		"color-trigger": { "type": "rgba", "name": "Color: trigger", "default": "#FF00E6FF" },
+		"color-passable": { "type": "rgba", "name": "Color: passable", "default": "#00FFFFFF" },
+		"color-other": { "type": "rgba", "name": "Color: other", "default": "#00FF00FF" }
+	}
+}
