@@ -19,7 +19,7 @@ namespace showcase::ui {
 
             m_size = size;
             auto win = cocos2d::CCDirector::sharedDirector()->getWinSize();
-            m_origin = {(win.width - size.width) / 2, (win.height - size.height) / 2};
+            m_origin = cocos2d::CCPoint{(win.width - size.width) / 2, (win.height - size.height) / 2};
 
             this->setTouchEnabled(true);
             this->setKeypadEnabled(true);

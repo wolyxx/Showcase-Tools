@@ -8,7 +8,7 @@ namespace showcase::ui {
     protected:
         struct Page {
             std::vector<cocos2d::CCNode*> nodes;        // подписи, свотчи
-            std::vector<CCMenuItem*> items;             // тогглеры
+            std::vector<cocos2d::CCMenuItem*> items;             // тогглеры
             std::vector<geode::TextInput*> inputs;      // поля ввода
         };
         std::array<Page, 3> m_pages;
