@@ -18,6 +18,7 @@ namespace showcase::config {
 
         c.enabled = mod->getSettingValue<bool>("show-hitboxes");
         c.trail = mod->getSettingValue<bool>("hitbox-trail");
+        c.stopAtEnd = mod->getSettingValue<bool>("trail-stop-at-end");
         c.showMain = mod->getSettingValue<bool>("show-main");
         c.showInner = mod->getSettingValue<bool>("show-inner");
         c.showCircle = mod->getSettingValue<bool>("show-circle");

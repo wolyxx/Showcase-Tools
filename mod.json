@@ -2,7 +2,6 @@
 	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
-		"android": "2.2091",
 		"android32": "2.2091",
 		"android64": "2.2091",
 		"mac": "2.2091"
@@ -41,6 +40,12 @@
 			"type": "bool",
 			"name": "Hitbox Trail",
 			"default": false
+		},
+		"trail-stop-at-end": {
+			"type": "bool",
+			"name": "Stop trail at level end",
+			"description": "Stops recording the trail when the end-of-level animation starts (the icon is invulnerable then, the trail would be misleading).",
+			"default": true
 		},
 		"trail-tps": {
 			"type": "float",

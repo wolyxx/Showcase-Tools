@@ -5,6 +5,8 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <string_view>
 
+#include "State.hpp"
+
 using namespace geode::prelude;
 
 // ---------- No End Screen ----------
@@ -90,21 +92,25 @@ class $modify(NoEndShakePL, PlayLayer) {
 
     void playEndAnimationToPos(CCPoint pos) {
         m_fields->m_levelEnding = true;
+        showcase::g_levelEnding = true;
         PlayLayer::playEndAnimationToPos(pos);
     }
 
     void showCompleteText() {
         m_fields->m_levelEnding = true;
+        showcase::g_levelEnding = true;
         PlayLayer::showCompleteText();
     }
 
     void levelComplete() {
         m_fields->m_levelEnding = true;
+        showcase::g_levelEnding = true;
         PlayLayer::levelComplete();
     }
 
     void resetLevel() override {
         m_fields->m_levelEnding = false;
+        showcase::g_levelEnding = false;
         PlayLayer::resetLevel();
     }
 };

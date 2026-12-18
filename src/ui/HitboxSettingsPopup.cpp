@@ -118,6 +118,7 @@ namespace showcase::ui {
     void HitboxSettingsPopup::buildTrailPage() {
         auto* mod = Mod::get();
         pageToggle(0, "hitbox-trail", "Hitbox Trail", {40, 165});
+        pageToggle(0, "trail-stop-at-end", "Stop at End", {250, 165});
 
         pageLabel(0, "Trail TPS", {30, 125});
         auto* tps = pageInput(0, {300, 125}, 150.f, "0123456789.", 12);

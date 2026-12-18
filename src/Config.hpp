@@ -8,6 +8,7 @@ namespace showcase {
     struct HitboxConfig {
         bool enabled = false;
         bool trail = false;
+        bool stopAtEnd = true;   // не писать трейл во время анимации конца уровня
         bool showMain = true;
         bool showInner = true;
         bool showCircle = true;

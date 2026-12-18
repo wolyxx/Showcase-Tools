@@ -11,6 +11,7 @@
 #include <functional>
 
 #include "Config.hpp"
+#include "State.hpp"
 
 using namespace geode::prelude;
 
@@ -34,25 +35,24 @@ namespace showcase {
         return t;
     }
 
-    static CCPoint lerpPoint(CCPoint a, CCPoint b, float t) {
-        return CCPoint{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
-    }
-
-    // Линейная интерполяция между двумя снимками (prev -> cur), t в [0, 1].
+    // Интерполяция между двумя снимками (prev -> cur), t в [0, 1].
+    // Форму берём у cur и только сдвигаем её по траектории: так повёрнутые боксы
+    // не "схлопываются" (как при линейной интерполяции углов), а размеры не плывут.
     static TrailPoint lerpTrail(TrailPoint const& a, TrailPoint const& b, float t) {
+        float dx = b.main.origin.x - a.main.origin.x;
+        float dy = b.main.origin.y - a.main.origin.y;
+        bool sameSize = std::fabs(a.main.size.width - b.main.size.width) < 0.5f
+            && std::fabs(a.main.size.height - b.main.size.height) < 0.5f;
+        // Телепорт / портал / смена режима: не размазываем трейл через весь экран.
+        if (dx * dx + dy * dy > 60.f * 60.f || !sameSize) return t < 1.f ? a : b;
+
+        float ox = dx * (t - 1.f);
+        float oy = dy * (t - 1.f);
         TrailPoint r = b;
-        r.main = CCRect(
-            lerpPoint(a.main.origin, b.main.origin, t).x, lerpPoint(a.main.origin, b.main.origin, t).y,
-            a.main.size.width + (b.main.size.width - a.main.size.width) * t,
-            a.main.size.height + (b.main.size.height - a.main.size.height) * t
-        );
-        r.inner = CCRect(
-            lerpPoint(a.inner.origin, b.inner.origin, t).x, lerpPoint(a.inner.origin, b.inner.origin, t).y,
-            a.inner.size.width + (b.inner.size.width - a.inner.size.width) * t,
-            a.inner.size.height + (b.inner.size.height - a.inner.size.height) * t
-        );
-        if (a.hasRotated && b.hasRotated) {
-            for (int i = 0; i < 4; ++i) r.rotated[i] = lerpPoint(a.rotated[i], b.rotated[i], t);
+        r.main.origin.x += ox;  r.main.origin.y += oy;
+        r.inner.origin.x += ox; r.inner.origin.y += oy;
+        if (r.hasRotated) {
+            for (auto& c : r.rotated) { c.x += ox; c.y += oy; }
         }
         return r;
     }
@@ -187,6 +187,7 @@ namespace showcase {
             auto const& cfg = config::get();
             if (!cfg.enabled || !cfg.trail) return;
             if (!m_player1 || m_player1->m_isDead) return;
+            if (cfg.stopAtEnd && g_levelEnding) return;
             if (!std::isfinite(dt) || dt <= 0.f) return;
 
             m_fields->m_trailAccumulator += static_cast<double>(dt);
@@ -302,17 +303,23 @@ namespace showcase {
 
             forEachObject(this, visitObject);
 
-            // Трейл: рисуем накопленные точки (старые -> новые).
+            // Трейл: как в оригинале — сначала все основные боксы, потом все внутренние
+            // (иначе при плотных точках внешние линии перекрывают внутренний хитбокс).
             if (cfg.trail) {
-                auto drawTrail = [&](std::deque<TrailPoint> const& trail) {
-                    for (auto const& t : trail) {
-                        if (cfg.showMain) drawRect(drawNode, t.main, playerFill, border, cfg.player);
-                        if (cfg.showInner) drawRect(drawNode, t.inner, innerFill, border, cfg.inner);
-                        if (cfg.showRotated && t.hasRotated) drawRotatedRect(drawNode, t.rotated.data(), cfg.rotated, border);
-                    }
-                };
-                drawTrail(m_fields->m_trail1);
-                drawTrail(m_fields->m_trail2);
+                std::deque<TrailPoint> const* trails[2] = {&m_fields->m_trail1, &m_fields->m_trail2};
+                if (cfg.showMain) {
+                    for (auto const* tr : trails)
+                        for (auto const& t : *tr) drawRect(drawNode, t.main, playerFill, border, cfg.player);
+                }
+                if (cfg.showInner) {
+                    for (auto const* tr : trails)
+                        for (auto const& t : *tr) drawRect(drawNode, t.inner, innerFill, border, cfg.inner);
+                }
+                if (cfg.showRotated) {
+                    for (auto const* tr : trails)
+                        for (auto const& t : *tr)
+                            if (t.hasRotated) drawRotatedRect(drawNode, t.rotated.data(), cfg.rotated, border);
+                }
             }
 
             // Хитбоксы игроков.
