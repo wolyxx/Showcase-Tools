@@ -40,7 +40,7 @@ class $modify(NoEndShakePL, PlayLayer) {
         PlayLayer::levelComplete();
     }
 
-    void resetLevel() {
+    void resetLevel() override {
         m_fields->m_levelEnding = false;
         PlayLayer::resetLevel();
     }

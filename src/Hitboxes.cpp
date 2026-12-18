@@ -141,8 +141,8 @@ namespace showcase {
 
         // Запись трейла идёт здесь (физический тик), но только по накопителю
         // времени с частотой Trail TPS. Сама отрисовка — в visitHitboxes().
-        void processCommands(float dt) {
-            GJBaseGameLayer::processCommands(dt);
+        void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+            GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 
             auto const& cfg = config::get();
             if (!cfg.enabled || !cfg.trail) return;
@@ -306,7 +306,7 @@ namespace showcase {
             $hitbox->visitHitboxes();
         }
 
-        void resetLevel() {
+        void resetLevel() override {
             PlayLayer::resetLevel();
             $hitbox->resetTrail();
         }
